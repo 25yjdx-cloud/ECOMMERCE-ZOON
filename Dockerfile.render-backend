@@ -1,0 +1,26 @@
+# E-commerce Forge backend — Render trial image (new file, additive only)
+# Based on repo's own backend/docker/php/Dockerfile (php 8.3 + extensions + composer).
+FROM php:8.3-cli
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        git unzip libcurl4-openssl-dev libfreetype6-dev libicu-dev \
+        libjpeg62-turbo-dev libonig-dev libpng-dev libwebp-dev \
+        libxml2-dev libzip-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-install -j"$(nproc)" bcmath calendar curl gd intl mbstring pdo_mysql zip \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www
+COPY backend/bagisto/ ./
+COPY config/templates/presets.json /commerceforge-presets.json
+
+RUN composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev \
+    && mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache \
+    && chmod -R 775 storage bootstrap/cache
+
+ENV COMMERCEFORGE_PRESET_REGISTRY=/commerceforge-presets.json
+# Render injects $PORT. Migrate (idempotent) then serve.
+CMD sh -c "php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=${PORT:-8000}"

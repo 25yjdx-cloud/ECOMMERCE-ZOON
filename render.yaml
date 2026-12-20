@@ -1,0 +1,78 @@
+# E-commerce Forge — Render trial blueprint (additive new file, trial only, deletable)
+# Frontend + backend together. Database: external MySQL required (see README) —
+# Render has no MySQL and cf_* migrations contain MySQL-specific SQL.
+services:
+  - type: web
+    name: e-commerce-forge-frontend
+    runtime: node
+    plan: free
+    rootDir: storefront
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BACKEND_URL
+        sync: false # fill after backend deploys: https://e-commerce-forge-backend.onrender.com
+      - key: NEXT_PUBLIC_FIREBASE_API_KEY
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+        sync: false
+      - key: NEXT_PUBLIC_FIREBASE_APP_ID
+        sync: false
+
+  - type: web
+    name: e-commerce-forge-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.render-backend
+    dockerContext: .
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: E-commerce Forge
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false # generate: base64 key from local .env or php artisan key:generate --show
+      - key: APP_URL
+        sync: false # https://e-commerce-forge-backend.onrender.com
+      - key: STOREFRONT_URL
+        sync: false # https://e-commerce-forge-frontend.onrender.com
+      - key: STOREFRONT_ORIGIN
+        sync: false
+      - key: SANCTUM_STATEFUL_DOMAINS
+        sync: false # e-commerce-forge-frontend.onrender.com
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        sync: false # external free MySQL host
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: SESSION_DRIVER
+        value: file
+      - key: CACHE_STORE
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: OWNER_EMAIL
+        sync: false
+      - key: MANAGER_ALLOWED_GOOGLE_EMAILS
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
